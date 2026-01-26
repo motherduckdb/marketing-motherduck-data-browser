@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import { PHProvider } from './providers';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -18,7 +19,9 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </head>
       <body>
-        {children}
+        <PHProvider>
+          {children}
+        </PHProvider>
         {/* HubSpot Tracking Code */}
         <Script
           id="hs-script-loader"
