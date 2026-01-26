@@ -604,6 +604,7 @@ export default function ChatInterface({ initialModel, datasetPath = 'eastlake', 
   const tabScrollPositions = useRef<Record<string, number>>({});
   const expansionStates = useRef<Record<string, boolean>>({});
   const inputRef = useRef<HTMLInputElement>(null);
+  const sendButtonRef = useRef<HTMLButtonElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Ref to track latest messages (avoids stale closure issues with queued messages)
@@ -659,7 +660,7 @@ export default function ChatInterface({ initialModel, datasetPath = 'eastlake', 
   }, []);
 
   // Animate typing text into input field, optionally auto-submit when done
-  const animateTyping = useCallback((text: string, autoSubmit: boolean) => {
+  const animateTyping = useCallback((text: string, autoSubmit: boolean, onComplete?: () => void) => {
     let currentIndex = 0;
     const typeSpeed = 15; // ms per character (fast typist)
 
@@ -674,6 +675,9 @@ export default function ChatInterface({ initialModel, datasetPath = 'eastlake', 
           // Trigger form submission by calling sendMessage
           sendMessageRef.current?.(text);
         }, 150);
+      } else if (onComplete) {
+        // Call completion callback if provided (and not auto-submitting)
+        onComplete();
       }
     };
 
@@ -682,6 +686,22 @@ export default function ChatInterface({ initialModel, datasetPath = 'eastlake', 
 
   // Ref to hold sendMessage function for use in animateTyping
   const sendMessageRef = useRef<((text: string) => void) | null>(null);
+
+  // Blink the send button 3 times to draw attention (toggle between normal and highlighted)
+  const blinkSendButton = useCallback(() => {
+    const btn = sendButtonRef.current;
+    if (!btn) return;
+
+    let count = 0;
+    const interval = setInterval(() => {
+      btn.classList.toggle('blink-highlight');
+      count++;
+      if (count >= 6) { // 3 blinks = 6 toggles
+        clearInterval(interval);
+        btn.classList.remove('blink-highlight');
+      }
+    }, 300); // slower blink
+  }, []);
 
   const storageKey = datasetPath ? `mcp_chat_history_${datasetPath}` : 'mcp_chat_history';
   const [isHydrated, setIsHydrated] = useState(false);
@@ -770,9 +790,9 @@ export default function ChatInterface({ initialModel, datasetPath = 'eastlake', 
     if (shareId) {
       hasProcessedUrlParams.current = true;
 
-      // Animate question in input if provided
+      // Animate question in input if provided, then blink send button
       if (question) {
-        setTimeout(() => animateTyping(question, false), 200);
+        setTimeout(() => animateTyping(question, false, blinkSendButton), 200);
       }
 
       // Store share ID (will be sent to API to fetch full context)
@@ -799,7 +819,7 @@ export default function ChatInterface({ initialModel, datasetPath = 'eastlake', 
       // Focus the input
       setTimeout(() => inputRef.current?.focus(), 100);
     }
-  }, [searchParams]);
+  }, [searchParams, animateTyping, blinkSendButton]);
 
   // Save messages to localStorage when they change (skip if empty to preserve loaded state)
   const prevMessagesRef = useRef<string>('');
@@ -1998,6 +2018,7 @@ export default function ChatInterface({ initialModel, datasetPath = 'eastlake', 
               onKeyDown={handleKeyDown}
             />
             <button
+              ref={sendButtonRef}
               className="chat-send"
               onClick={() => sendMessage()}
               disabled={!inputValue.trim()}

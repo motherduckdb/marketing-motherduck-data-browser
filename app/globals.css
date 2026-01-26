@@ -55,6 +55,7 @@ body {
   background: rgb(250, 249, 245);
   border: var(--border);
   border-radius: var(--border-radius);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   transition: background-color 0.4s ease, border-color 0.4s ease;
 }
 
@@ -1378,6 +1379,11 @@ body:has(.theme-gemini) {
 .theme-gemini .chat-send:disabled {
   background: var(--bg-secondary);
   color: var(--text-secondary);
+}
+
+.theme-gemini .chat-send.blink-highlight {
+  background: var(--accent-blue);
+  color: white;
 }
 
 .theme-gemini .chat-loading-dot {

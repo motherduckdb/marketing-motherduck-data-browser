@@ -87,6 +87,12 @@ async function initializeDatabase() {
       ALTER TABLE shares ADD COLUMN IF NOT EXISTS is_mobile BOOLEAN DEFAULT FALSE;
     `);
 
+    // Add dataset_path column if it doesn't exist (for existing tables)
+    console.log('Ensuring dataset_path column exists...');
+    await client.query(`
+      ALTER TABLE shares ADD COLUMN IF NOT EXISTS dataset_path VARCHAR(255);
+    `);
+
     console.log('Creating datasets table...');
     await client.query(`
       CREATE TABLE IF NOT EXISTS datasets (

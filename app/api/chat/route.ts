@@ -91,6 +91,7 @@ interface HtmlMetadata {
   model: string;
   timestamp: string;
   isMobile?: boolean;
+  datasetPath?: string;
 }
 
 // Escape HTML comment content to prevent breaking out of comments
@@ -407,10 +408,11 @@ async function saveHtmlContent(html: string, metadata?: HtmlMetadata): Promise<s
     const htmlWithMetadata = metadata ? injectMetadataComments(html, metadata) : html;
     const model = metadata?.model || null;
     const isMobile = metadata?.isMobile ?? false;
+    const datasetPath = metadata?.datasetPath || null;
     await query(
-      `INSERT INTO shares (id, html_content, model, is_mobile, created_at, expires_at)
-       VALUES ($1, $2, $3, $4, NOW(), NOW() + INTERVAL '30 days')`,
-      [id, htmlWithMetadata, model, isMobile]
+      `INSERT INTO shares (id, html_content, model, is_mobile, dataset_path, created_at, expires_at)
+       VALUES ($1, $2, $3, $4, $5, NOW(), NOW() + INTERVAL '30 days')`,
+      [id, htmlWithMetadata, model, isMobile, datasetPath]
     );
     return id;
   } catch (error) {
@@ -1169,6 +1171,7 @@ export async function POST(request: NextRequest) {
                     model: selectedModel,
                     timestamp: new Date().toISOString(),
                     isMobile,
+                    datasetPath,
                   };
                   const contentId = await saveHtmlContent(htmlContent, htmlMetadata);
                   if (contentId) {
@@ -1185,6 +1188,7 @@ export async function POST(request: NextRequest) {
                   model: selectedModel,
                   timestamp: new Date().toISOString(),
                   isMobile,
+                  datasetPath,
                 };
                 // Include charts and maps in the HTML export
                 const htmlFromMarkdown = markdownToHtml(fullResponseText, markdownMetadata, chartSpecs, mapSpecs);

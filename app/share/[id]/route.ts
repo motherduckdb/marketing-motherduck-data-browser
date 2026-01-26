@@ -5,12 +5,13 @@ interface ShareRow {
   id: string;
   html_content: string;
   model: string | null;
+  dataset_path: string | null;
   created_at: Date;
   expires_at: Date;
 }
 
-// Generate chat overlay HTML with embedded model
-function generateChatOverlay(model: string | null): string {
+// Generate chat overlay HTML with embedded model and dataset path
+function generateChatOverlay(model: string | null, datasetPath: string | null): string {
   return `
 <style>
   .maude-chat-overlay {
@@ -87,16 +88,9 @@ function generateChatOverlay(model: string | null): string {
 </div>
 <script>
 (function() {
-  // Model is embedded from database (works for all shares, old and new)
+  // Model and dataset path are embedded from database
   var REPORT_MODEL = ${JSON.stringify(model || '')};
-
-  // Map model strings to app paths
-  var MODEL_TO_PATH = {
-    'google/gemini-3-flash-preview': '/mash',
-    'anthropic/claude-opus-4.5': '/maude',
-    'blended': '/quacker',
-    'head-to-head': '/all-the-quackers'
-  };
+  var DATASET_PATH = ${JSON.stringify(datasetPath || 'eastlake')};
 
   var form = document.getElementById('maude-chat-form');
   var input = document.getElementById('maude-chat-input');
@@ -110,8 +104,8 @@ function generateChatOverlay(model: string | null): string {
     var pathParts = window.location.pathname.split('/');
     var shareId = pathParts[pathParts.length - 1];
 
-    // Determine app path from model, default to /mash
-    var appPath = MODEL_TO_PATH[REPORT_MODEL] || '/mash';
+    // Use the dataset path from the share record
+    var appPath = '/' + DATASET_PATH;
 
     // Redirect to main app with question, share ID, and model
     var baseUrl = window.location.origin;
@@ -128,8 +122,8 @@ function generateChatOverlay(model: string | null): string {
 }
 
 // Inject chat overlay before </body> or at end of HTML
-function injectChatOverlay(html: string, model: string | null): string {
-  const chatOverlay = generateChatOverlay(model);
+function injectChatOverlay(html: string, model: string | null, datasetPath: string | null): string {
+  const chatOverlay = generateChatOverlay(model, datasetPath);
   const bodyCloseIndex = html.toLowerCase().lastIndexOf('</body>');
   if (bodyCloseIndex !== -1) {
     return html.slice(0, bodyCloseIndex) + chatOverlay + html.slice(bodyCloseIndex);
@@ -148,7 +142,7 @@ export async function GET(
 
   try {
     const result = await query<ShareRow>(
-      `SELECT id, html_content, model, created_at, expires_at
+      `SELECT id, html_content, model, dataset_path, created_at, expires_at
        FROM shares
        WHERE id = $1 AND expires_at > NOW()`,
       [id]
@@ -183,7 +177,7 @@ export async function GET(
 
     const share = result.rows[0];
     // Only inject chat overlay for standalone view, not embedded
-    const finalHtml = isEmbed ? share.html_content : injectChatOverlay(share.html_content, share.model);
+    const finalHtml = isEmbed ? share.html_content : injectChatOverlay(share.html_content, share.model, share.dataset_path);
 
     return new NextResponse(finalHtml, {
       status: 200,
